@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Giriş Yap • Ortak Kod Editörü</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase CDN -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+    <form class="login-form" id="loginForm" onsubmit="return false;">
+        <h2>Giriş Yap</h2>
+        <div class="error" id="loginError"></div>
+        <input type="email" id="email" placeholder="E-posta" required>
+        <input type="password" id="password" placeholder="Şifre" required>
+        <button type="submit">Giriş Yap</button>
+        <div style="margin-top:15px;">
+            Hesabınız yok mu? <a href="#" onclick="showRegister()">Kayıt Ol</a>
+        </div>
+    </form>
+    <form class="login-form" id="registerForm" onsubmit="return false;" style="display:none;">
+        <h2>Kayıt Ol</h2>
+        <div class="error" id="registerError"></div>
+        <input type="email" id="regEmail" placeholder="E-posta" required>
+        <input type="password" id="regPassword" placeholder="Şifre" required>
+        <button type="submit">Kayıt Ol</button>
+        <div style="margin-top:15px;">
+            Hesabınız varsa <a href="#" onclick="showLogin()">Giriş Yap</a>
+        </div>
+    </form>
+    <script>
+    // Firebase ayarlarını kendi projenle değiştir!
+    const firebaseConfig = {
+  apiKey: "AIzaSyCK0ba1PryhqukJ5T2ZKLNimyLs-XD0yBI",
+  authDomain: "staj-proje-5f873.firebaseapp.com",
+  projectId: "staj-proje-5f873",
+  storageBucket: "staj-proje-5f873.firebasestorage.app",
+  messagingSenderId: "350489116396",
+  appId: "1:350489116396:web:95350201fbf6f642c9afc9",
+  measurementId: "G-F7DFK9EBRZ"
+};
+    firebase.initializeApp(firebaseConfig);
+    // Giriş ve kayıt arası geçiş
+    function showRegister() {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = '';
+    }
+    function showLogin() {
+        document.getElementById('registerForm').style.display = 'none';
+        document.getElementById('loginForm').style.display = '';
+    }
+    // Giriş işlemi
+    document.getElementById('loginForm').onsubmit = function() {
+        document.getElementById('loginError').innerText = '';
+        firebase.auth().signInWithEmailAndPassword(
+            document.getElementById('email').value,
+            document.getElementById('password').value
+        ).then(() => {
+            window.location.href = "index.html";
+        }).catch((error) => {
+            document.getElementById('loginError').innerText = error.message;
+        });
+    };
+    // Kayıt işlemi
+    document.getElementById('registerForm').onsubmit = function() {
+        document.getElementById('registerError').innerText = '';
+        firebase.auth().createUserWithEmailAndPassword(
+            document.getElementById('regEmail').value,
+            document.getElementById('regPassword').value
+        ).then(() => {
+            window.location.href = "index.html";
+        }).catch((error) => {
+            document.getElementById('registerError').innerText = error.message;
+        });
+    };
+    </script>
+</body>
+</html>

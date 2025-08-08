@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ortak Kod Editörü</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <!-- Firebase Scriptleri -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <!-- CodeMirror Scriptleri -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h2>En Basit Ortak Kod Editörü <span style="font-size:1rem;font-weight:400;">(Veritabanı Yok)</span></h2>
+        <textarea id="editor"></textarea>
+        <div class="footer">
+            👨‍💻 <b>Canlı ortak kod yazımı için</b><br>
+            <span style="color:#4f46e5">Aynı ağdan iki kişi bağlanıp birlikte kod yazabilirsiniz!</span>
+        </div>
+    </div>
+    <script>
+    // Firebase Config (DÜZELTİLDİ!)
+    const firebaseConfig = {
+      apiKey: "AIzaSyCK0ba1PryhqukJ5T2ZKLNimyLs-XD0yBI",
+      authDomain: "staj-proje-5f873.firebaseapp.com",
+      projectId: "staj-proje-5f873",
+      storageBucket: "staj-proje-5f873.appspot.com", // ← DÜZELTİLDİ!
+      messagingSenderId: "350489116396",
+      appId: "1:350489116396:web:95350201fbf6f642c9afc9",
+      measurementId: "G-F7DFK9EBRZ"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    // CodeMirror editör kurulumu
+    const editor = CodeMirror.fromTextArea(document.getElementById('editor'), {
+        lineNumbers: true,
+        mode: 'python'
+    });
+
+    // Firebase Auth ve Database
+    const db = firebase.database();
+
+    firebase.auth().onAuthStateChanged(function(user) {
+        if (!user) {
+            window.location.href = "anasayfa.html";
+        } else {
+            const uid = user.uid;
+
+            // Kod değişince hem kod hem cursor'u gönder
+            editor.on('change', function(cm, change) {
+                const code = editor.getValue();
+                const cursor = editor.getCursor();
+                db.ref('editor/code').set(code); // Kod ayrı gönderiliyor
+                db.ref(`editor/cursors/${uid}`).set(cursor); // Cursor ayrı gönderiliyor
+            });
+
+            // Sadece cursor değişirse
+            editor.on('cursorActivity', function() {
+                const cursor = editor.getCursor();
+                db.ref(`editor/cursors/${uid}`).set(cursor);
+            });
+
+            // Ortak kodu dinle
+           db.ref('editor/code').on('value', snapshot => {
+    const val = snapshot.val();
+    if (val !== null && val !== editor.getValue()) {
+        isRemoteChange = true; // ← Dışarıdan geldiğini belirt
+        const cursor = editor.getCursor();
+        editor.setValue(val);
+        editor.setCursor(cursor);
+        isRemoteChange = false; // ← Dışarıdan değişiklik bitti
+    }
+});
+
+            // Diğer kullanıcıların cursor'larını dinle (şimdilik console.log ile)
+            db.ref('editor/cursors').on('value', snapshot => {
+                const cursors = snapshot.val() || {};
+                Object.entries(cursors).forEach(([someUid, pos]) => {
+                    if (someUid !== uid) {
+                        console.log(`${someUid} cursor:`, pos);
+                    }
+                });
+            });
+
+            // Test: Firebase'e veri yazılıyor mu?
+            db.ref('test').set({hello: 'world'});
+            console.log("Giriş yapan UID:", uid);
+        }
+    });
+
+    // WebSocket kodun aynen durabilir (varsa)
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    let isRemoteChange = false;
+    ws.onmessage = function(event) {
+        const newValue = event.data;
+        if (newValue !== editor.getValue()) {
+            isRemoteChange = true;
+            const cursor = editor.getCursor();
+            editor.setValue(newValue);
+            editor.setCursor(cursor);
+            isRemoteChange = false;
+        }
+    };
+    editor.on('change', function(cm, change) {
+        if (!isRemoteChange) {
+            ws.send(editor.getValue());
+        }
+    });
+    </script>
+</body>
+</html>
